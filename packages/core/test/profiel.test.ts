@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { fakerNL as faker } from "@faker-js/faker";
 import { leesXlsx, type Bron, type Celwaarde } from "@dummydatabouwer/shared";
 import { MANIFEST_PAD, WERKBOEK_PAD, type Manifest } from "../../../fixtures/scripts/maak-werkboek.js";
-import { profileer, schemaVoorClaude, type KolomProfiel, type Profiel } from "../src/index.js";
+import { profileer, schemaVoorAI, type KolomProfiel, type Profiel } from "../src/index.js";
 
 const bron = await leesXlsx(new Uint8Array(await readFile(WERKBOEK_PAD)), "klantenbestand.xlsx");
 const manifest = JSON.parse(await readFile(MANIFEST_PAD, "utf8")) as Manifest;
@@ -184,8 +184,8 @@ describe("profileer: snelheid", () => {
   });
 });
 
-describe("schemaVoorClaude", () => {
-  const md = schemaVoorClaude(profiel);
+describe("schemaVoorAI", () => {
+  const md = schemaVoorAI(profiel);
   it("beschrijft tabellen, kolommen en koppelingen", () => {
     expect(md).toMatch(/## Klanten \(25 rijen\)/);
     expect(md).toMatch(/\| KlantID \| identifier/);

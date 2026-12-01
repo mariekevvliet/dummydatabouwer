@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // dummy — dummydatabouwer op de commandoregel.
 //
-// Profiel, schema, synthetische data en rapport bevatten geen echte records en mogen dus naar stdout en naar Claude.
+// Profiel, beschrijving, synthetische data en rapport bevatten geen echte records en mogen dus naar stdout en naar een AI-assistent.
 // Tabel- en kolomnamen gaan wel letterlijk mee: controleer ze, en hernoem met --hernoem.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -14,17 +14,17 @@ import {
   leesMij,
   profileer,
   rapportHtml,
-  schemaVoorClaude,
+  schemaVoorAI,
   type GenereerOpties,
   type Profiel,
 } from "@dummydatabouwer/core";
 
 const HULP = `dummy — synthetische data maken zonder echte records, volledig lokaal
 
-Profileren:
-  dummy profile <bestand.xlsx|.csv|.json> [-o profile.json] [--schema schema.md] [--k 5] [--hernoem "Oud=Nieuw,..."]
+Profileren (kijken wat er in je bestand zit):
+  dummy profile <bestand.xlsx|.csv|.json> [-o profile.json] [--schema beschrijving.md] [--k 5] [--hernoem "Oud=Nieuw,..."]
 
-Genereren:
+Nepdata maken:
   dummy synth <bestand.xlsx|.csv|.json|profile.json> [-o map] [--seed 1] [--schaal 2] [--rijen 10000 | --rijen "Tabel=N,..."]
               [--formaat xlsx,csv,json] [--k 5] [--hernoem "Oud=Nieuw,..."]
 
@@ -33,7 +33,9 @@ Genereren:
   Geef je alleen een profile.json, dan wordt er gegenereerd zonder controle.
 
   --rijen N   zonder tabelnaam: de eerste tabel krijgt N rijen, de rest schaalt mee.
-  Uitvoer in de map: de data, profile.json, schema.md, rapport.html, rapport.json en README.md.`;
+  --seed      startgetal voor het toeval: hetzelfde getal geeft altijd dezelfde nepdata (standaard 1)
+  Uitvoer in de map: de data, profile.json, schema.md (beschrijving voor een AI-assistent), rapport.html,
+  rapport.json en README.md.`;
 
 function stop(melding: string): never {
   process.stderr.write(`dummy: ${melding}\n`);
@@ -93,7 +95,7 @@ async function main() {
   if (cmd === "profile") {
     const uit = o.o ?? pad.replace(/\.[^.]+$/, "") + ".profile.json";
     await writeFile(uit, JSON.stringify(profiel, null, 2) + "\n");
-    if (o.schema) await writeFile(o.schema, schemaVoorClaude(profiel));
+    if (o.schema) await writeFile(o.schema, schemaVoorAI(profiel));
     for (const t of profiel.tabellen) {
       const pii = t.kolommen.filter((c) => c.persoonsgegeven).length;
       process.stderr.write(`${t.naam}: ${t.rijen} rijen, ${t.kolommen.length} kolommen, ${pii} met persoonsgegevens\n`);
@@ -136,7 +138,7 @@ async function main() {
   if (formaten.includes("csv")) for (const t of synth.tabellen) await schrijf(`${synth.tabellen.length === 1 ? basis : t.naam.replace(/[\\/:*?"<>|]/g, "_")}.synthetisch.csv`, schrijfCsv(t));
   if (formaten.includes("json")) await schrijf(`${basis}.synthetisch.json`, schrijfJson(synth));
   await schrijf("profile.json", JSON.stringify(profiel, null, 2) + "\n");
-  await schrijf("schema.md", schemaVoorClaude(profiel));
+  await schrijf("schema.md", schemaVoorAI(profiel));
   if (rapport) {
     await schrijf("rapport.json", JSON.stringify(rapport, null, 2) + "\n");
     await schrijf("rapport.html", rapportHtml(rapport, profiel, opties));

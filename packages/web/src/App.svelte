@@ -7,7 +7,7 @@
     leesMij,
     profileer,
     rapportHtml,
-    schemaVoorClaude,
+    schemaVoorAI,
     toelichting,
     type ControleRapport,
     type GenereerOpties,
@@ -66,7 +66,7 @@
   let offlineKlaar = $state(false);
 
   const profiel = $derived(bron ? profileer(bron, { k: Math.max(1, Math.round(k) || 5), hernoem: schoon(hernoem) }) : geladenProfiel);
-  const schema = $derived(profiel ? schemaVoorClaude(profiel) : "");
+  const schema = $derived(profiel ? schemaVoorAI(profiel) : "");
 
   function schoon(h: Record<string, string>) {
     return Object.fromEntries(Object.entries(h).filter(([, v]) => v.trim()));
@@ -124,11 +124,51 @@
   async function kopieerSchema() {
     try {
       await navigator.clipboard.writeText(schema);
-      melding = "Schema gekopieerd.";
+      melding = "Beschrijving gekopieerd. Plak hem in je gesprek met de AI-assistent.";
     } catch {
-      melding = "Kopiëren lukte niet; download het schema.";
+      melding = "Kopiëren lukte niet; download de beschrijving.";
     }
   }
+
+  const SOORT: Record<string, string> = {
+    leeg: "leeg",
+    geheel: "geheel getal",
+    decimaal: "kommagetal",
+    datum: "datum",
+    boolean: "ja/nee",
+    categorie: "categorie",
+    tekst: "tekst",
+    identifier: "unieke code",
+  };
+
+  /** Wat er met deze kolom gebeurt in de nepdata, in gewone woorden. */
+  function watGebeurt(c: KolomProfiel, tabel: string): string {
+    const sleutel = profiel?.sleutels.find((x) => x.van.tabel === tabel && x.van.kolom === c.naam);
+    if (sleutel) return `verwijst naar een nep-rij in ${sleutel.naar.tabel}`;
+    if (c.formule) return "opnieuw uitgerekend met de formule";
+    if (c.soort === "leeg") return "blijft leeg";
+    if (c.soort === "identifier") return "nieuwe codes in dezelfde vorm";
+    if (c.persoonsgegeven && c.soort === "datum") return "nieuwe datums met dezelfde spreiding";
+    if (c.persoonsgegeven) return "nep, in dezelfde vorm";
+    if (c.vrijeTekst) return "opvultekst (Latijn)";
+    if (c.soort === "categorie") {
+      const overig = c.categorieen?.some((x) => x.waarde === "Overig");
+      return `echte categorieën, zelfde verhouding${overig ? `; zeldzame worden "Overig"` : ""}`;
+    }
+    if (c.soort === "boolean") return "zelfde verhouding ja/nee";
+    if (c.soort === "geheel" || c.soort === "decimaal") return "nieuwe getallen, zelfde verdeling";
+    if (c.soort === "datum") return "nieuwe datums, zelfde verdeling";
+    if (c.tekst?.patronen.length) return "nieuwe tekens in dezelfde vorm";
+    return "nieuwe tekst van dezelfde lengte";
+  }
+
+  /** Hoeveel rijen elk tabblad krijgt bij het ingevulde aantal. */
+  const rijenVoorbeeld = $derived.by(() => {
+    if (!profiel) return [];
+    const eerste = profiel.tabellen[0]!.rijen;
+    const factor = rijenEerste && rijenEerste > 0 && eerste ? rijenEerste / eerste : 1;
+    return profiel.tabellen.map((t) => ({ naam: t.naam, rijen: Math.round(t.rijen * factor) }));
+  });
 
   /** Kleine staafjes voor de verdeling: histogram, maanden of categorieën. */
   function staven(c: KolomProfiel): { waarden: number[]; labels: string[] } | null {
@@ -147,9 +187,9 @@
   <header>
     <div>
       <h1>Dummydatabouwer</h1>
-      <p class="zacht">
-        Maak een profiel van een Excel-, CSV- of JSON-bestand: per kolom het type, de verdeling en de vorm, zonder één echt record.
-        Dat profiel kun je met Claude of een collega delen om een tool te ontwerpen. Daarna maak je er synthetische data van om op te bouwen en te testen. Kreeg je een profile.json van iemand anders, open die dan hier.
+      <p class="intro">
+        Je stopt er een bestand met echte gegevens in. Je krijgt een bestand terug dat er hetzelfde uitziet, met dezelfde kolommen,
+        dezelfde soort waarden en dezelfde verhoudingen, maar waarin alle mensen verzonnen zijn. Daarop kun je veilig bouwen, testen of het delen.
       </p>
     </div>
     <ul class="status klein" aria-label="Status">
@@ -158,37 +198,88 @@
     </ul>
   </header>
 
-  <section class="paneel">
+  <section class="paneel uitleg" aria-labelledby="uitleg-kop">
+    <h2 id="uitleg-kop">Wat er met je gegevens gebeurt</h2>
+    <div class="drie">
+      <div>
+        <h3>Blijft zoals in je bestand</h3>
+        <ul>
+          <li>tabbladen, kolomnamen en volgorde</li>
+          <li>categorieën, zoals <em>Brons, Zilver, Goud</em>, in dezelfde verhouding (komt een waarde minder dan 5 keer voor, dan wordt het "Overig")</li>
+          <li>hoeveel cellen leeg zijn</li>
+          <li>formules en welke kolom naar welk tabblad verwijst</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Wordt nieuw, met dezelfde verdeling</h3>
+        <ul>
+          <li>getallen en datums: elke waarde is nieuw, maar gemiddelde, spreiding en samenhang lijken op het origineel</li>
+          <li>elke rij is nieuw gemaakt; er worden geen echte rijen door elkaar gehusseld</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Wordt nep</h3>
+        <ul>
+          <li>namen, e-mail, telefoon, adres, BSN, IBAN, kenteken: verzonnen, in dezelfde vorm</li>
+          <li>codes zoals <em>KL-00123</em>: nieuwe codes in dezelfde vorm</li>
+          <li>lange tekst (opmerkingen): opvultekst in het Latijn</li>
+        </ul>
+      </div>
+    </div>
+    <p class="klein zacht">Je bestand wordt niet geüpload. Deze pagina mag geen enkele verbinding naar buiten maken; alles gebeurt in je eigen browser.</p>
+  </section>
+
+  <section class="paneel" aria-labelledby="stap1">
+    <h2 id="stap1"><span class="stap">1</span> Kies je bestand</h2>
     <label class="sleepvlak" class:sleep
       ondragover={(e) => { e.preventDefault(); sleep = true; }}
       ondragleave={() => (sleep = false)}
       ondrop={(e) => { e.preventDefault(); sleep = false; open(e.dataTransfer?.files[0]); }}>
       <input type="file" accept=".xlsx,.xlsm,.csv,.tsv,.json" onchange={(e) => open(e.currentTarget.files?.[0])} />
       <strong>{bezig ? "Bezig met lezen…" : "Kies een bestand of sleep het hierheen"}</strong>
-      <span class="zacht klein">.xlsx, .csv, .json of een profile.json — oude .xls eerst opslaan als .xlsx</span>
+      <span class="zacht klein">Excel (.xlsx), CSV of JSON. Kreeg je een profile.json van iemand anders? Die kan ook. Oude .xls eerst opslaan als .xlsx.</span>
     </label>
     {#if fout}<p class="melding fout" role="alert">{fout}</p>{/if}
   </section>
 
   {#if profiel}
-    <section class="paneel acties">
+    <section class="paneel acties" aria-labelledby="stap2">
+      <h2 id="stap2"><span class="stap">2</span> Bekijk wat er in je bestand zit</h2>
+      <p>
+        Hieronder zie je per tabblad elke kolom: wat voor gegevens erin staan, of het persoonsgegevens zijn, en wat er in de nepdata mee gebeurt.
+        Dit overzicht heet het <strong>profiel</strong>. Er staat geen enkele echte waarde in, dus je mag het delen.
+      </p>
+      {#if !bron}<p class="melding">Je hebt een profiel geopend, geen data. Je kunt er nepdata van maken; controleren tegen het origineel kan alleen degene die de echte data heeft.</p>{/if}
+      {#each profiel.waarschuwingen as w, i (i)}<p class="melding">{w}</p>{/each}
+
+      <h3>Delen zonder echte gegevens</h3>
       <div class="rij">
-        <button class="hoofd" onclick={() => download(`${basis}.profile.json`, JSON.stringify(profiel, null, 2), "application/json")}>Download profile.json</button>
-        <button onclick={() => download(`${basis}.schema.md`, schema, "text/markdown")}>Download schema (.md)</button>
-        <button onclick={kopieerSchema}>Kopieer schema voor Claude</button>
-        {#if bron}<label class="k">k <input type="number" min="1" max="50" bind:value={k} aria-describedby="k-uitleg" /></label>{/if}
+        <button onclick={kopieerSchema}>Kopieer beschrijving voor een AI-assistent</button>
+        <button onclick={() => download(`${basis}.beschrijving.md`, schema, "text/markdown")}>Download beschrijving (.md)</button>
+        <button onclick={() => download(`${basis}.profile.json`, JSON.stringify(profiel, null, 2), "application/json")}>Download profiel (profile.json)</button>
         {#if melding}<span class="klein" role="status">{melding}</span>{/if}
       </div>
-      {#if !bron}<p class="melding">Je hebt een profiel geopend, geen data. Je kunt er synthetische data van maken; controleren tegen het origineel kan alleen degene die de echte data heeft.</p>{/if}
-      <p id="k-uitleg" class="klein zacht">k = kleinste groep die zichtbaar blijft. Categorieën die minder vaak voorkomen worden "Overig"; zeldzame patronen en kleine cellen worden weggelaten.</p>
-      {#each profiel.waarschuwingen as w, i (i)}<p class="melding">{w}</p>{/each}
+      <p class="klein zacht">
+        <strong>Beschrijving voor een AI-assistent:</strong> een korte tekst over je tabbladen en kolommen, zonder waarden. Plak die in ChatGPT, Claude, Copilot of een andere chatbot
+        als je wilt dat die een tool voor je bestand bouwt. <strong>Profiel (profile.json):</strong> hetzelfde overzicht als bestand; iemand anders kan er in deze app nepdata van maken.
+      </p>
+      {#if bron}
+        <details class="klein">
+          <summary>Instelling: kleinste groep (nu {k})</summary>
+          <p>
+            Een categorie die minder dan dit aantal keer voorkomt, wordt samengevoegd tot "Overig", zodat een zeldzame waarde niet naar één persoon kan wijzen.
+            Hoger = voorzichtiger, lager = meer detail. Weet je het niet, laat 5 staan.
+          </p>
+          <label class="inline">Kleinste groep <input type="number" min="1" max="50" bind:value={k} /></label>
+        </details>
+      {/if}
     </section>
 
     {#each profiel.tabellen as t, ti (ti)}
       {@const origineel = bron ? bron.tabellen[ti]!.naam : t.naam}
       <section class="paneel tabel">
         <div class="tabelkop">
-          <h2>{t.naam}</h2>
+          <h3 class="tabelnaam">Tabblad: {t.naam}</h3>
           <span class="zacht">{t.rijen} rijen · {t.kolommen.length} kolommen{t.verborgen ? " · verborgen tabblad" : ""}</span>
           {#if bron}<label class="hernoem klein">Naam in profiel
             <input type="text" placeholder={origineel} value={hernoem[origineel] ?? ""} oninput={(e) => (hernoem = { ...hernoem, [origineel]: e.currentTarget.value })} />
@@ -196,13 +287,13 @@
         </div>
         <div class="scroll">
           <table>
-            <thead><tr><th>Kolom</th><th>Type</th><th>Persoonsgegeven</th><th>Leeg</th><th>Verdeling</th><th>Toelichting</th></tr></thead>
+            <thead><tr><th>Kolom</th><th>Soort gegevens</th><th>Persoonsgegeven</th><th>Leeg</th><th>Verdeling</th><th>Wat er in de nepdata gebeurt</th><th>Details</th></tr></thead>
             <tbody>
               {#each t.kolommen as c (c.naam)}
                 {@const s = staven(c)}
                 <tr>
                   <td><strong>{c.naam}</strong>{#if c.verborgen}<span class="label">verborgen</span>{/if}</td>
-                  <td>{c.soort}</td>
+                  <td>{SOORT[c.soort] ?? c.soort}</td>
                   <td>{#if c.persoonsgegeven}<span class="pii">{c.persoonsgegeven}</span>{:else if c.vrijeTekst}<span class="pii zacht-pii">vrije tekst</span>{/if}</td>
                   <td><span class="balk" title="{Math.round(c.ontbrekend * 100)}% leeg"><span style:width="{c.ontbrekend * 100}%"></span></span> {Math.round(c.ontbrekend * 100)}%</td>
                   <td>
@@ -213,6 +304,7 @@
                       </svg>
                     {/if}
                   </td>
+                  <td class="gebeurt">{watGebeurt(c, t.naam)}</td>
                   <td class="klein">{toelichting(c).replace(/`/g, "")}</td>
                 </tr>
               {/each}
@@ -224,7 +316,8 @@
 
     {#if profiel.sleutels.length}
       <section class="paneel">
-        <h2>Koppelingen tussen tabellen</h2>
+        <h3>Koppelingen tussen tabbladen</h3>
+        <p class="klein zacht">Deze kolommen verwijzen naar een rij in een ander tabblad. In de nepdata verwijzen ze naar een nep-rij, zodat de koppeling blijft werken.</p>
         <ul>
           {#each profiel.sleutels as s, i (i)}
             <li><code>{s.van.tabel}.{s.van.kolom}</code> → <code>{s.naar.tabel}.{s.naar.kolom}</code> <span class="zacht klein">gemiddeld {s.perOuder.gemiddeld.toLocaleString("nl-NL", { maximumFractionDigits: 1 })} per rij, max {s.perOuder.max}</span></li>
@@ -234,19 +327,38 @@
     {/if}
 
     <section class="paneel" aria-labelledby="synth-kop">
-      <h2 id="synth-kop">Synthetische data maken</h2>
-      <p class="klein zacht">
-        Nieuwe rijen met dezelfde vorm en verdelingen, zonder echte records. Heb je de echte data geopend, dan wordt de uitvoer daarna gecontroleerd tegen het origineel.
-      </p>
+      <h2 id="synth-kop"><span class="stap">3</span> Maak nepdata</h2>
+      <div class="velden">
+        <div class="veld">
+          <label for="aantal">Hoeveel rijen wil je in <em>{profiel.tabellen[0]!.naam}</em>?</label>
+          <input id="aantal" type="number" min="1" placeholder={String(profiel.tabellen[0]!.rijen)} bind:value={rijenEerste} aria-describedby="aantal-uitleg" />
+          <p id="aantal-uitleg" class="klein zacht">
+            Leeg laten = evenveel als je bestand ({profiel.tabellen[0]!.rijen}).
+            {#if profiel.tabellen.length > 1}Andere tabbladen groeien in dezelfde verhouding mee, zodat bijvoorbeeld het aantal orders per klant gelijk blijft.{/if}
+          </p>
+          {#if profiel.tabellen.length > 1}
+            <p class="klein">Je krijgt: {rijenVoorbeeld.map((r) => `${r.naam} ${r.rijen.toLocaleString("nl-NL")} rijen`).join(" · ")}</p>
+          {/if}
+        </div>
+        <div class="veld">
+          <label for="seed">Startgetal (seed)</label>
+          <input id="seed" type="number" min="1" bind:value={seed} aria-describedby="seed-uitleg" />
+          <p id="seed-uitleg" class="klein zacht">
+            De nepdata wordt met toeval gemaakt. Met hetzelfde startgetal krijg je altijd precies dezelfde nepdata terug, ook later of op een andere computer.
+            Een ander getal geeft andere namen en getallen, met dezelfde verdelingen. Welk getal maakt niet uit; weet je het niet, laat 1 staan.
+          </p>
+        </div>
+      </div>
       <div class="rij">
-        <label class="inline">Seed <input type="number" bind:value={seed} min="1" /></label>
-        <label class="inline">Rijen in {profiel.tabellen[0]!.naam} <input type="number" min="1" placeholder={String(profiel.tabellen[0]!.rijen)} bind:value={rijenEerste} /></label>
-        <span class="klein zacht">andere tabellen schalen mee</span>
-        <button class="hoofd" onclick={maakSynthetisch} disabled={genereerBezig}>{genereerBezig ? "Bezig…" : "Genereer"}</button>
+        <button class="hoofd" onclick={maakSynthetisch} disabled={genereerBezig}>{genereerBezig ? "Bezig…" : "Maak nepdata"}</button>
       </div>
       {#if genereerFout}<p class="melding fout" role="alert">{genereerFout}</p>{/if}
 
       {#if synth}
+        <h2 class="resultaatkop"><span class="stap">4</span> Controleer en download</h2>
+        <p class="klein zacht">
+          {#if rapport}De nepdata is vergeleken met je echte bestand: geen enkele rij mag gelijk zijn aan een echte rij, en per kolom zie je hoe goed de verdeling lijkt (het getal in de kolomkop; onder 0,10 lijkt het goed).{/if}
+        </p>
         {#if rapport}
           <div class="oordeel {rapport.oordeel.replace(' ', '')}" role="status">
             <strong>Controle: {rapport.oordeel}</strong>
@@ -256,7 +368,7 @@
           <div class="oordeel letop" role="status"><strong>Niet gecontroleerd</strong>: gemaakt uit alleen een profiel, zonder de echte data erbij.</div>
         {/if}
         <div class="rij" style="margin:.5rem 0 1rem">
-          <button class="hoofd" onclick={downloadXlsx}>Excel (.xlsx)</button>
+          <button class="hoofd" onclick={downloadXlsx}>Download Excel (.xlsx)</button>
           {#each synth.tabellen as t (t.naam)}
             <button onclick={() => download(`${synth!.tabellen.length === 1 ? basis : t.naam}.synthetisch.csv`, schrijfCsv(t), "text/csv")}>CSV {synth.tabellen.length > 1 ? t.naam : ""}</button>
           {/each}
@@ -286,17 +398,17 @@
             </table>
           </div>
         {/each}
-        <p class="klein zacht">De getallen in de kop zijn de afstand tot de verdeling in het origineel. Persoonsgegevens zijn nep en worden niet vergeleken.</p>
+        <p class="klein zacht">Hierboven de eerste 5 rijen van elk tabblad. Het getal in een kolomkop is de afstand tot de verdeling in je echte bestand: groen (onder 0,10) lijkt goed, geel matig, rood slecht. Persoonsgegevens zijn nep en worden niet vergeleken.</p>
       {/if}
     </section>
 
     <details class="paneel">
-      <summary><strong>Schema voor Claude bekijken</strong></summary>
+      <summary><strong>Beschrijving voor een AI-assistent bekijken</strong></summary>
       <pre class="uitvoer">{schema}</pre>
     </details>
   {/if}
 
-  <footer class="klein zacht">dummydatabouwer · EUPL-1.2 · dummydatabouwer: profileren, genereren, controleren</footer>
+  <footer class="klein zacht">Dummydatabouwer · open source (EUPL-1.2) · <a href="https://github.com/mariekevvliet/dummydatabouwer">broncode en uitleg op GitHub</a></footer>
 </div>
 
 <style>
@@ -311,10 +423,7 @@
   .sleepvlak input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
   .sleepvlak:focus-within { outline: 3px solid var(--geel); outline-offset: 2px; }
   .sleepvlak.sleep { border-color: var(--teal); background: #e9f4f2; }
-  .acties .k { display: inline-flex; gap: 0.4em; align-items: center; margin: 0 0 0 auto; }
-  .acties .k input { width: 4.5rem; padding: 0.3em 0.4em; border: 1.5px solid var(--lijn); border-radius: 6px; }
   .tabelkop { display: flex; gap: 0.8rem; align-items: baseline; flex-wrap: wrap; margin-bottom: 0.6rem; }
-  .tabelkop h2 { margin: 0; }
   .hernoem { margin: 0 0 0 auto; display: inline-flex; gap: 0.4em; align-items: center; font-weight: 400; }
   .hernoem input { width: 14rem; padding: 0.3em 0.5em; }
   .scroll { overflow-x: auto; }
@@ -328,6 +437,22 @@
   td { white-space: nowrap; }
   td.klein { white-space: normal; min-width: 16rem; }
   pre.uitvoer { max-height: 28rem; }
+  /* grid-kinderen mogen smaller worden dan hun inhoud, zodat alleen de tabellen zelf scrollen */
+  .pagina > * { min-width: 0; }
+  .intro { font-size: 1.08rem; max-width: 48rem; }
+  .uitleg h2 { margin-bottom: 0.6rem; }
+  .drie { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+  .drie h3 { font-size: 1rem; margin-bottom: 0.3rem; }
+  .drie ul { margin: 0; padding-left: 1.1rem; }
+  .drie li { margin-bottom: 0.25rem; }
+  .stap { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--blauw); color: #fff; font-size: 0.95rem; margin-right: 0.4rem; vertical-align: 0.1em; }
+  .tabelnaam { margin: 0; font-size: 1.2rem; }
+  .gebeurt { white-space: normal; min-width: 12rem; font-weight: 600; color: var(--teal); }
+  .velden { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); margin: 0.6rem 0 1rem; }
+  .veld input { width: 9rem; padding: 0.35em 0.5em; border: 1.5px solid var(--lijn); border-radius: 6px; }
+  .veld p { margin: 0.35rem 0 0; }
+  .resultaatkop { margin-top: 1.6rem; }
+  footer a { color: inherit; }
   .inline { display: inline-flex; gap: 0.4em; align-items: center; margin: 0; }
   .inline input { width: 7rem; padding: 0.3em 0.5em; border: 1.5px solid var(--lijn); border-radius: 6px; }
   .oordeel { border-left: 5px solid var(--teal); background: #e9f4f2; padding: 0.6rem 0.9rem; border-radius: 6px; margin-top: 1rem; }

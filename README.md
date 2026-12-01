@@ -21,14 +21,34 @@ Het is bewust niet omkeerbaar. Er is geen sleutel die terugleidt naar de echte d
 1. **Profileren.** Per kolom kijkt hij wat voor gegevens het zijn (getal, datum, categorie, tekst, nummer, persoonsgegeven),
    hoe ze verdeeld zijn en hoeveel er leeg is. Ook kijkt hij welke kolommen samenhangen en welke kolom naar een ander
    tabblad verwijst. Dat komt in `profile.json`. Daar staan geen echte records in, dus dat bestand kun je delen.
-2. **Genereren.** Uit het profiel maakt hij nieuwe rijen, zoveel als je wilt, ook meer dan het origineel. Dezelfde
-   seed geeft altijd dezelfde dataset.
+2. **Genereren.** Uit het profiel maakt hij nieuwe rijen, zoveel als je wilt, ook meer dan het origineel. Hij husselt
+   geen echte rijen door elkaar: elke waarde wordt opnieuw getrokken uit de gemeten verdeling, alsof je gooit met een
+   dobbelsteen die op jouw data is afgesteld.
 3. **Controleren.** Heb je de echte data erbij, dan vergelijkt hij de uitvoer met het origineel: geen enkele rij mag gelijk
    zijn aan een echte rij, rijen mogen niet verdacht dicht bij echte rijen liggen, en per kolom zie je hoe goed de
    verdeling lijkt. Dat staat in een rapport zonder echte waarden.
 
 Je kunt ook een `profile.json` van iemand anders openen en daar data uit maken. Controleren kan dan niet; dat kan alleen
 wie de echte data heeft.
+
+## Wat blijft echt, wat wordt nieuw, wat wordt nep
+
+| Blijft zoals in je bestand | Wordt nieuw, met dezelfde verdeling | Wordt nep |
+|---|---|---|
+| tabbladen, kolomnamen en volgorde | getallen en datums: elke waarde is nieuw, maar gemiddelde, spreiding en samenhang lijken op het origineel | namen, e-mail, telefoon, adres, BSN, IBAN, KvK, kenteken: verzonnen, in dezelfde vorm |
+| categorieën (bijvoorbeeld *Brons, Zilver, Goud*) in dezelfde verhouding; zeldzame worden "Overig" | elke rij: er worden geen echte rijen door elkaar gehusseld | codes zoals `KL-00123`: nieuwe codes in dezelfde vorm |
+| hoeveel cellen leeg zijn, formules, welke kolom naar welk tabblad verwijst | | lange tekst (opmerkingen, notities): opvultekst in het Latijn |
+
+## Twee instellingen
+
+**Aantal rijen.** Je kiest hoeveel rijen het eerste tabblad krijgt. Leeg laten betekent evenveel als je bestand. Andere
+tabbladen groeien in dezelfde verhouding mee. Heeft je bestand 25 klanten en 60 orders en vraag je 500 klanten, dan
+krijg je 1.200 orders: gemiddeld blijven het 2,4 orders per klant.
+
+**Startgetal (seed).** De nepdata wordt met toeval gemaakt. Met hetzelfde startgetal krijg je altijd precies dezelfde
+nepdata terug, ook later of op een andere computer. Een ander getal geeft andere namen en getallen, met dezelfde
+verdelingen. Welk getal maakt niet uit; het is alleen handig als je een test wilt herhalen of iemand anders exact
+dezelfde nepdata wilt laten maken.
 
 ## Wat er in het profiel komt, en wat niet
 
@@ -71,8 +91,8 @@ pnpm web
 Commandoregel (`dummy`, op Windows ook `dummy.cmd`):
 
 ```sh
-# profiel en schema
-pnpm dummy profile klanten.xlsx --schema schema.md
+# profiel en beschrijving voor een AI-assistent
+pnpm dummy profile klanten.xlsx --schema beschrijving.md
 
 # 10.000 synthetische klanten (andere tabbladen schalen mee), plus rapport en README
 pnpm dummy synth klanten.xlsx --rijen 10000 --seed 1
@@ -81,15 +101,15 @@ pnpm dummy synth klanten.xlsx --rijen 10000 --seed 1
 pnpm dummy synth klanten.profile.json --formaat xlsx,csv
 ```
 
-`dummy synth` maakt een map `<naam>.synthetisch` met de data, `profile.json`, `schema.md`, `rapport.html` en een README
+`dummy synth` maakt een map `<naam>.synthetisch` met de data, `profile.json`, `schema.md` (de beschrijving voor een AI-assistent), `rapport.html` en een README
 met de seed en instellingen. Is het oordeel van de controle "probleem", dan stopt hij met exitcode 2.
 
 Zet je echte bestanden liever niet in deze map. Doe je het toch: losse `.xlsx`- en `.csv`-bestanden in de hoofdmap en de
 mappen `data/`, `echt/` en `private/` staan in `.gitignore`.
 
-### Met een AI-assistent
+### Met een AI-assistent (ChatGPT, Claude, Copilot, ...)
 
-Plak `schema.md` in je prompt. Daarin staan de tabellen, kolommen, typen en koppelingen, zonder records. Laat de
+Kopieer in de webapp de beschrijving voor een AI-assistent, of plak `schema.md` in je prompt. Daarin staan de tabellen, kolommen, typen en koppelingen, zonder records. Laat de
 assistent de tool bouwen op de synthetische data. Werkt het, draai het dan zelf op de echte data.
 
 ## Wat (nog) niet kan

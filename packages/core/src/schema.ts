@@ -1,5 +1,5 @@
-// "Schema voor Claude": een korte Markdown-beschrijving van tabellen, kolommen en typen,
-// om in een prompt te plakken. Gebouwd uit het profiel, dus zonder echte records.
+// Beschrijving voor een AI-assistent: een korte Markdown-beschrijving van tabellen, kolommen en typen,
+// om in een prompt te plakken (ChatGPT, Claude, Copilot, ...). Gebouwd uit het profiel, dus zonder echte records.
 import type { KolomProfiel, Profiel } from "./profiel.js";
 
 const nl = (x: number, d = 2) => x.toLocaleString("nl-NL", { maximumFractionDigits: d });
@@ -41,12 +41,12 @@ export function toelichting(k: KolomProfiel): string {
   return delen.join("; ");
 }
 
-export function schemaVoorClaude(profiel: Profiel): string {
+export function schemaVoorAI(profiel: Profiel): string {
   const r: string[] = [];
-  r.push(`# Schema: ${profiel.bron.bestand}`);
+  r.push(`# Beschrijving van de dataset ${profiel.bron.bestand}`);
   r.push("");
   r.push(
-    "Structuur van een dataset, gemaakt met de dummydatabouwer. Er staan geen echte records in. " +
+    "Opbouw van een dataset, gemaakt met de dummydatabouwer om aan een AI-assistent te geven. Er staan geen echte records in. " +
       "Kolommen met een persoonsgegeven bevatten in de echte data namen, e-mailadressen enzovoort; in de dummydata zijn die nep in hetzelfde formaat.",
   );
   for (const t of profiel.tabellen) {
