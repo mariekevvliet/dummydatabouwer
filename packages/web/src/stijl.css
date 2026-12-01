@@ -1,0 +1,113 @@
+/* Noto Sans met breedte-as, lokaal meegeleverd (SIL OFL, zie fonts/OFL.txt). font-stretch 75% = condensed. */
+@font-face {
+  font-family: "Noto BP";
+  src: url("/fonts/NotoSans-wdth-wght-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62.5% 100%;
+  font-display: swap;
+}
+
+:root {
+  --teal: #24837b;
+  --roze: #a02f6f;
+  --oranje: #bc5215;
+  --blauw: #0b1f38;
+  --geel: #ad8301;
+  --papier: #f7f5f0;
+  --vlak: #ffffff;
+  --lijn: #d9d4c7;
+  --zacht: #5b6474;
+  --fout: #a02f6f;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; }
+
+body {
+  font-family: "Noto BP", system-ui, sans-serif;
+  font-stretch: 87.5%;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--blauw);
+  background: var(--papier);
+}
+
+h1, h2, h3 {
+  font-weight: 900;
+  font-stretch: 75%;
+  line-height: 1.1;
+  margin: 0 0 0.4em;
+}
+h1 { font-size: 2.1rem; letter-spacing: -0.01em; }
+h2 { font-size: 1.35rem; }
+h3 { font-size: 1.05rem; }
+
+p { margin: 0 0 0.75em; }
+.zacht { color: var(--zacht); }
+.klein { font-size: 0.875rem; }
+
+button, input, select, textarea { font: inherit; color: inherit; }
+
+button {
+  cursor: pointer;
+  border: 1.5px solid var(--blauw);
+  background: var(--vlak);
+  border-radius: 6px;
+  padding: 0.35em 0.9em;
+  font-weight: 600;
+}
+button:hover:not(:disabled) { background: #eef3f2; }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+button.hoofd { background: var(--teal); border-color: var(--teal); color: #fff; }
+button.hoofd:hover:not(:disabled) { background: #1d6c65; }
+button.gevaar { border-color: var(--roze); color: var(--roze); }
+
+:focus-visible { outline: 3px solid var(--geel); outline-offset: 2px; }
+
+textarea, input[type="text"], input[type="password"], select {
+  width: 100%;
+  border: 1.5px solid var(--lijn);
+  border-radius: 6px;
+  background: var(--vlak);
+  padding: 0.6em 0.7em;
+}
+textarea { resize: vertical; min-height: 14rem; line-height: 1.55; }
+textarea:focus, input:focus, select:focus { border-color: var(--teal); outline: none; box-shadow: 0 0 0 3px #24837b33; }
+
+label { font-weight: 600; display: block; margin-bottom: 0.25em; }
+
+.paneel {
+  background: var(--vlak);
+  border: 1px solid var(--lijn);
+  border-radius: 10px;
+  padding: 1.1rem 1.25rem;
+}
+
+.rij { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
+.kolommen { display: grid; gap: 1.25rem; grid-template-columns: 1fr; }
+@media (min-width: 960px) { .kolommen { grid-template-columns: 1fr 1fr; } }
+
+.melding { border-left: 4px solid var(--geel); background: #fbf6e6; padding: 0.5em 0.8em; border-radius: 4px; margin: 0.5em 0; }
+.melding.fout { border-color: var(--roze); background: #f8ecf3; }
+.melding.goed { border-color: var(--teal); background: #e9f4f2; }
+
+.uitvoer {
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: #fbfaf7;
+  border: 1.5px dashed var(--lijn);
+  border-radius: 6px;
+  padding: 0.7em;
+  min-height: 6rem;
+  max-height: 32rem;
+  overflow: auto;
+}
+
+table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+th, td { text-align: left; padding: 0.35em 0.5em; border-bottom: 1px solid var(--lijn); vertical-align: top; }
+th { font-weight: 700; }
+code, .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 0.9em; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

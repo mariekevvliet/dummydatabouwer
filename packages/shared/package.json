@@ -1,0 +1,24 @@
+{
+  "name": "@dummydatabouwer/shared",
+  "version": "0.0.0",
+  "private": true,
+  "license": "EUPL-1.2",
+  "description": "Herkenners van persoonsgegevens, lezen en schrijven van xlsx/csv/json, nep-generators. Geen UI, geen netwerk.",
+  "type": "module",
+  "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "papaparse": "^5.7.1"
+  },
+  "peerDependencies": {
+    "@faker-js/faker": ">=9"
+  },
+  "peerDependenciesMeta": {
+    "@faker-js/faker": {
+      "optional": true
+    }
+  }
+}

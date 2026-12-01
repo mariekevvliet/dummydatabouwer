@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+.vite/
+*.log
+
+# echte bronbestanden horen niet in deze repo
+/*.xlsx
+/*.xlsm
+/*.csv
+/data/
+/echt/
+/private/
+*.synthetisch/

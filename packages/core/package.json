@@ -1,0 +1,16 @@
+{
+  "name": "@dummydatabouwer/core",
+  "version": "0.0.0",
+  "private": true,
+  "license": "EUPL-1.2",
+  "description": "Profileren, genereren en controleren.",
+  "type": "module",
+  "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@faker-js/faker": "^10.6.0",
+    "@dummydatabouwer/shared": "workspace:*"
+  }
+}

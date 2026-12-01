@@ -1,0 +1,19 @@
+{
+  "name": "@dummydatabouwer/cli",
+  "version": "0.0.0",
+  "private": true,
+  "license": "EUPL-1.2",
+  "description": "dummy profile / dummy synth",
+  "type": "module",
+  "main": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@dummydatabouwer/core": "workspace:*",
+    "@dummydatabouwer/shared": "workspace:*"
+  },
+  "bin": {
+    "dummy": "./src/index.ts"
+  }
+}
