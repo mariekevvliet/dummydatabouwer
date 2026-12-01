@@ -30,6 +30,8 @@ export interface KolomProfiel {
   uniek: number;
   persoonsgegeven?: PiiType;
   vrijeTekst?: boolean;
+  /** Waarom deze kolom deze soort kreeg, in gewone woorden. */
+  soortReden?: string;
   verborgen?: boolean;
   formule?: string;
   numFmt?: string;
@@ -187,10 +189,12 @@ function profileerKolom(kolom: Kolom, k: number): KolomProfiel {
     const oplopend = xs.every((x, i) => i === 0 || x - xs[i - 1]! === 1);
     if (geheel && p.uniek === 1 && gevuld.length >= 10 && (ID_KOP.test(kop) || oplopend) && !kolom.formule) {
       p.soort = "identifier";
+      p.soortReden = "alle waarden zijn verschillende hele getallen (oplopend, of de kolomkop zegt 'nummer' of 'id')";
       p.identifier = { start: xs[0], eind: xs[xs.length - 1], patronen: [] };
       return p;
     }
     p.soort = geheel ? "geheel" : "decimaal";
+    p.soortReden = geheel ? "alle gevulde cellen zijn hele getallen" : "alle gevulde cellen zijn getallen, sommige met decimalen";
     if (pii) return p; // bijv. BSN of KvK als getal: alleen vorm, geen verdeling
     const { gemiddelde, sd } = gemiddeldeEnSd(xs);
     p.numeriek = {
@@ -209,6 +213,7 @@ function profileerKolom(kolom: Kolom, k: number): KolomProfiel {
   // ---------- datums ----------
   if (gevuld.every((w) => w instanceof Date)) {
     p.soort = "datum";
+    p.soortReden = pii ? "alle gevulde cellen zijn datums; als persoonsgegeven afgerond op de maand" : "alle gevulde cellen zijn datums";
     const ms = (gevuld as Date[]).map((d) => d.getTime()).sort((a, b) => a - b);
     const rond = pii ? isoMaand : isoDag;
     const perMaand = new Array<number>(12).fill(0);
@@ -228,6 +233,7 @@ function profileerKolom(kolom: Kolom, k: number): KolomProfiel {
   const alsBool = gevuld.map((w) => (typeof w === "boolean" ? w : BOOLEAANS[String(w).trim().toLowerCase()]));
   if (verschillend <= 2 && alsBool.every((b) => b !== undefined)) {
     p.soort = "boolean";
+    p.soortReden = "maar twee verschillende waarden, zoals ja/nee of true/false";
     const waar = gevuld.find((_, i) => alsBool[i] === true);
     const onwaar = gevuld.find((_, i) => alsBool[i] === false);
     p.boolean = {
@@ -246,6 +252,7 @@ function profileerKolom(kolom: Kolom, k: number): KolomProfiel {
 
   if (p.vrijeTekst) {
     p.soort = "tekst";
+    p.soortReden = "vrije tekst: alleen de lengte wordt bewaard";
     p.tekst = { lengte, patronen: [] };
     return p;
   }
@@ -257,23 +264,31 @@ function profileerKolom(kolom: Kolom, k: number): KolomProfiel {
     const m0 = idVorm[0]!;
     const getallen = idVorm.map((m) => Number(m![2]));
     p.soort = "identifier";
+    p.soortReden = `${Math.round(p.uniek * 100)}% van de waarden is verschillend en ze hebben allemaal de vorm ${m0[1]} + ${m0[2]!.length} cijfers`;
     p.identifier = { prefix: m0[1], cijfers: m0[2]!.length, start: Math.min(...getallen), eind: Math.max(...getallen), patronen };
     return p;
   }
   if (p.uniek >= 0.98 && gevuld.length >= 10 && gemLengte <= 40 && (!pii || p.persoonsgegeven === "ID") && patronen.length && patronen[0]!.aantal / gevuld.length > 0.9) {
     p.soort = "identifier";
+    p.soortReden = `${Math.round(p.uniek * 100)}% van de waarden is verschillend en bijna alle hebben dezelfde vorm`;
     p.identifier = { patronen };
     return p;
   }
 
   if (!pii && verschillend <= 50 && verschillend <= 0.5 * gevuld.length && gemLengte <= 40) {
     p.soort = "categorie";
+    p.soortReden = `${verschillend} verschillende waarden in ${gevuld.length} gevulde cellen`;
     p.categorieen = voegZeldzaamSamen(telFrequenties(teksten), k);
     return p;
   }
 
   p.soort = "tekst";
   if (!pii && gemLengte > 30) p.vrijeTekst = true;
+  p.soortReden = pii
+    ? "persoonsgegeven: alleen vorm en lengte worden bewaard, nooit de waarden"
+    : p.vrijeTekst
+      ? "lange, steeds andere tekst: alleen de lengte wordt bewaard"
+      : `${verschillend} verschillende waarden: te veel voor een categorie, dus alleen vorm en lengte`;
   p.tekst = { lengte, patronen: p.vrijeTekst ? [] : patronen };
   return p;
 }

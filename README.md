@@ -50,6 +50,33 @@ nepdata terug, ook later of op een andere computer. Een ander getal geeft andere
 verdelingen. Welk getal maakt niet uit; het is alleen handig als je een test wilt herhalen of iemand anders exact
 dezelfde nepdata wilt laten maken.
 
+## Hoe het profileren werkt
+
+Dezelfde uitleg staat in de webapp onder "Hoe werkt het precies?". Per kolom laat de webapp ook zien waarom hij tot zijn
+oordeel kwam.
+
+**Is dit een persoonsgegeven?** Dat bepaalt hij op twee manieren:
+
+- *Aan de kolomkop.* Een lijst van Nederlandse en Engelse woorden: naam, voornaam, contactpersoon, e-mail, telefoon, mobiel,
+  BSN, IBAN, rekeningnummer, adres, straat, postcode, woonplaats, geboortedatum, kenteken, KvK, bedrijf, klantnummer,
+  studentnummer enzovoort. Woorden als opmerking of notitie betekenen vrije tekst: daar kan van alles in staan.
+- *Aan de waarden.* Hij neemt tot 200 waarden uit de kolom en legt die langs herkenners. Die kijken naar de vorm en doen
+  waar het kan een controle: een BSN moet de elfproef halen, een IBAN de mod-97-controle, een postcode is 1234 AB, een
+  kenteken past in een van de 14 Nederlandse vormen. Is minstens de helft van de waarden helemaal zo'n gegeven, dan geldt
+  de hele kolom als persoonsgegeven.
+
+Namen herkent hij alleen aan de kolomkop.
+
+**Wat voor soort gegevens is het?** Getal of datum als alle gevulde cellen dat zijn. Ja/nee bij maar twee waarden.
+Unieke code als minstens 98% van de waarden verschillend is en ze dezelfde vorm hebben (KL-00123). Categorie bij hooguit
+50 verschillende waarden en hooguit half zoveel als er rijen zijn. Anders tekst.
+
+**Wat hij meet.** Bij getallen en datums de waarde op elke 5% van de verdeling (21 punten), plus gemiddelde en spreiding;
+bij datums ook de verdeling over maanden en weekdagen. Bij categorieën hoe vaak elke waarde voorkomt. Bij tekst en
+persoonsgegevens alleen lengte en vorm (A = hoofdletter, a = kleine letter, 9 = cijfer). Verder hoeveel cellen leeg zijn,
+welke getallen samen op- en neergaan, welke categorieën vaak samen voorkomen, en welke kolom naar een ander tabblad
+verwijst (minstens 98% van de waarden komt voor in een unieke-codekolom daar).
+
 ## Wat er in het profiel komt, en wat niet
 
 - Kolommen met persoonsgegevens (namen, e-mail, telefoon, BSN, IBAN, adres, postcode, KvK, kenteken, geboortedatum)

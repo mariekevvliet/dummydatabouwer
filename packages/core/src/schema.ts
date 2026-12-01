@@ -46,8 +46,8 @@ export function schemaVoorAI(profiel: Profiel): string {
   r.push(`# Beschrijving van de dataset ${profiel.bron.bestand}`);
   r.push("");
   r.push(
-    "Opbouw van een dataset, gemaakt met de dummydatabouwer om aan een AI-assistent te geven. Er staan geen echte records in. " +
-      "Kolommen met een persoonsgegeven bevatten in de echte data namen, e-mailadressen enzovoort; in de dummydata zijn die nep in hetzelfde formaat.",
+    "Dit is een beschrijving van hoe een dataset is opgebouwd: tabbladen, kolommen en soort gegevens. Er staan geen echte gegevens in. " +
+      "In kolommen met een persoonsgegeven staan in de echte data namen, e-mailadressen enzovoort; in de nepdata zijn die verzonnen, in hetzelfde formaat.",
   );
   for (const t of profiel.tabellen) {
     r.push("");

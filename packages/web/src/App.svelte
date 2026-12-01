@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import Uitleg from "./Uitleg.svelte";
   import { leesTabelBestand, schrijfCsv, schrijfJson, schrijfXlsx, type Bron, type Celwaarde } from "@dummydatabouwer/shared";
   import {
     controleer,
@@ -162,6 +163,14 @@
     return "nieuwe tekst van dezelfde lengte";
   }
 
+  /** De reden uit de herkenners in gewone woorden. */
+  function herkend(reden: string | undefined): string {
+    if (!reden) return "";
+    const r = reden.replace(/: cellen scannen$/, "").replace(/^vrije tekst$/, "vrije tekst, daar kunnen persoonsgegevens in staan");
+    if (r.startsWith("kolomkop")) return "Herkend aan de " + r.replace(/: vrije tekst$/, ": vrije tekst, daar kunnen persoonsgegevens in staan");
+    return "Herkend aan de waarden: " + r;
+  }
+
   /** Hoeveel rijen elk tabblad krijgt bij het ingevulde aantal. */
   const rijenVoorbeeld = $derived.by(() => {
     if (!profiel) return [];
@@ -229,6 +238,8 @@
     <p class="klein zacht">Je bestand wordt niet geüpload. Deze pagina mag geen enkele verbinding naar buiten maken; alles gebeurt in je eigen browser.</p>
   </section>
 
+  <Uitleg />
+
   <section class="paneel" aria-labelledby="stap1">
     <h2 id="stap1"><span class="stap">1</span> Kies je bestand</h2>
     <label class="sleepvlak" class:sleep
@@ -246,7 +257,7 @@
     <section class="paneel acties" aria-labelledby="stap2">
       <h2 id="stap2"><span class="stap">2</span> Bekijk wat er in je bestand zit</h2>
       <p>
-        Hieronder zie je per tabblad elke kolom: wat voor gegevens erin staan, of het persoonsgegevens zijn, en wat er in de nepdata mee gebeurt.
+        Hieronder zie je per tabblad elke kolom: wat voor gegevens erin staan, of het persoonsgegevens zijn, waarom hij dat denkt en wat er in de nepdata mee gebeurt.
         Dit overzicht heet het <strong>profiel</strong>. Er staat geen enkele echte waarde in, dus je mag het delen.
       </p>
       {#if !bron}<p class="melding">Je hebt een profiel geopend, geen data. Je kunt er nepdata van maken; controleren tegen het origineel kan alleen degene die de echte data heeft.</p>{/if}
@@ -287,7 +298,7 @@
         </div>
         <div class="scroll">
           <table>
-            <thead><tr><th>Kolom</th><th>Soort gegevens</th><th>Persoonsgegeven</th><th>Leeg</th><th>Verdeling</th><th>Wat er in de nepdata gebeurt</th><th>Details</th></tr></thead>
+            <thead><tr><th>Kolom</th><th>Soort gegevens</th><th>Persoonsgegeven</th><th>Leeg</th><th>Verdeling</th><th>Wat er in de nepdata gebeurt</th><th>Waarom zo herkend</th><th>Details</th></tr></thead>
             <tbody>
               {#each t.kolommen as c (c.naam)}
                 {@const s = staven(c)}
@@ -305,6 +316,10 @@
                     {/if}
                   </td>
                   <td class="gebeurt">{watGebeurt(c, t.naam)}</td>
+                  <td class="waarom">
+                    {#if c.persoonsgegeven || c.vrijeTekst}<div><strong>{herkend(c.reden)}</strong></div>{/if}
+                    {#if c.soortReden}<div class="zacht">{c.soortReden}</div>{/if}
+                  </td>
                   <td class="klein">{toelichting(c).replace(/`/g, "")}</td>
                 </tr>
               {/each}
@@ -447,6 +462,8 @@
   .drie li { margin-bottom: 0.25rem; }
   .stap { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--blauw); color: #fff; font-size: 0.95rem; margin-right: 0.4rem; vertical-align: 0.1em; }
   .tabelnaam { margin: 0; font-size: 1.2rem; }
+  .waarom { white-space: normal; min-width: 14rem; font-size: 0.82rem; }
+  .waarom div + div { margin-top: 0.2rem; }
   .gebeurt { white-space: normal; min-width: 12rem; font-weight: 600; color: var(--teal); }
   .velden { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); margin: 0.6rem 0 1rem; }
   .veld input { width: 9rem; padding: 0.35em 0.5em; border: 1.5px solid var(--lijn); border-radius: 6px; }
