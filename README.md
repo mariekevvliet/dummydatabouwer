@@ -1,8 +1,11 @@
 # Dummydatabouwer
 
+> **Verhuisd.** De Dummydatabouwer is nu onderdeel van [Privacy-lab](https://github.com/mariekevvliet/privacy-lab), samen met de Privacyfilter.
+> De webapp staat op https://mariekevvliet.github.io/privacy-lab/#dummy. Deze repo wordt niet meer bijgewerkt.
+
 Synthetische data met dezelfde vorm als je echte data, zonder één echt record. Alles draait op je eigen computer.
 
-**Webapp:** https://mariekevvliet.github.io/dummydatabouwer/ (werkt na één keer laden ook offline)
+**Webapp:** https://mariekevvliet.github.io/privacy-lab/#dummy
 
 ## Waarom
 

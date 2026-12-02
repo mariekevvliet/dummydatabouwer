@@ -1,6 +1,6 @@
 name: webapp
 
-# Bouwt de webapp en zet hem op GitHub Pages bij elke push naar main.
+# De dummydatabouwer is verhuisd naar privacy-lab. Deze site stuurt bezoekers door.
 on:
   push:
     branches: [main]
@@ -20,16 +20,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: corepack enable
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @dummydatabouwer/web build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: packages/web/dist
+          path: verhuisd
   publiceren:
     needs: bouwen
     runs-on: ubuntu-latest
